@@ -7,11 +7,25 @@ const totalLabel = document.querySelector("#total");
 const countLabel = document.querySelector("#count");
 const emptyMessage = document.querySelector("#empty-message");
 
-let expenses = JSON.parse(localStorage.getItem("my-expenses") || "[]");
+function readExpenses() {
+  try {
+    const raw = localStorage.getItem("my-expenses");
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+let expenses = readExpenses();
 dateInput.valueAsDate = new Date();
 
 function saveExpenses() {
-  localStorage.setItem("my-expenses", JSON.stringify(expenses));
+  try {
+    localStorage.setItem("my-expenses", JSON.stringify(expenses));
+  } catch {
+    // Storage unavailable (e.g. private mode); keep expenses in memory.
+  }
 }
 
 function showExpenses() {
@@ -60,10 +74,16 @@ function showExpenses() {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
+  const title = titleInput.value.trim();
+  const amount = Number(amountInput.value);
+  if (!title || !Number.isFinite(amount) || amount <= 0 || !dateInput.value) {
+    titleInput.focus();
+    return;
+  }
   expenses.unshift({
     id: Date.now(),
-    title: titleInput.value.trim(),
-    amount: Number(amountInput.value),
+    title,
+    amount,
     date: dateInput.value
   });
   saveExpenses();
